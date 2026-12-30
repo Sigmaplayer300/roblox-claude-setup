@@ -3,7 +3,7 @@
 
 function Install-RobloxClaudeSetup {
     # ---- CHANGE THIS to your own GitHub "name/repo" before publishing ----
-    $SetupRepo = 'DEIN-GITHUB-NAME/roblox-claude-setup'
+    $SetupRepo = 'Sigmaplayer300/roblox-claude-setup'
     # ----------------------------------------------------------------------
     $VaultTag = 'v2.5.0'
     $VaultUrl = "https://github.com/lihfolk-cy/v2-vault/archive/refs/tags/$VaultTag.zip"
@@ -94,12 +94,28 @@ function Install-RobloxClaudeSetup {
     else { Get-RepoZip $VaultUrl $package }
 
     Write-Step 'Plugins'
-    if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot '.claude-plugin\marketplace.json'))) {
+    if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'plugins\yt-script'))) {
         # Started from a downloaded folder: use the files next to this script.
         New-Item -ItemType Directory -Force -Path $bundle | Out-Null
-        Copy-Item (Join-Path $PSScriptRoot '.claude-plugin'), (Join-Path $PSScriptRoot 'plugins') -Destination $bundle -Recurse -Force
-    } elseif (-not (Test-Path (Join-Path $bundle '.claude-plugin\marketplace.json'))) {
+        Copy-Item (Join-Path $PSScriptRoot 'plugins') -Destination $bundle -Recurse -Force
+    } elseif (-not (Test-Path (Join-Path $bundle 'plugins'))) {
         Get-RepoZip "https://github.com/$SetupRepo/archive/refs/heads/main.zip" $bundle
+    }
+    # GitHub's browser upload can drop folders that start with a dot, so the manifests are written here.
+    $setupPlugins = @(
+        @{ name = 'check-ui-clean-roblox'; description = 'Check-UI cartoon/simulator design system for Roblox Studio UI' },
+        @{ name = 'yt-script'; description = 'Write a YouTube video script from a raw idea' }
+    )
+    $manifests = @{}
+    $manifests[$bundle + '\.claude-plugin\marketplace.json'] = @{
+        name = 'roblox-claude-setup'; owner = @{ name = 'roblox-claude-setup' }
+        plugins = @($setupPlugins | ForEach-Object { @{ name = $_.name; source = "./plugins/$($_.name)"; description = $_.description } })
+    }
+    foreach ($entry in $setupPlugins) { $manifests["$bundle\plugins\$($entry.name)\.claude-plugin\plugin.json"] = $entry }
+    foreach ($file in $manifests.Keys) {
+        if (Test-Path -LiteralPath $file) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+        [IO.File]::WriteAllText($file, ($manifests[$file] | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
     }
     Invoke-Claude @('plugin', 'marketplace', 'add', $package) 'Marketplace lihfolk'
     Invoke-Claude @('plugin', 'marketplace', 'add', $bundle) 'Marketplace roblox-claude-setup'

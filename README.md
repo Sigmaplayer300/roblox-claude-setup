@@ -7,7 +7,7 @@ Richtet Claude Code unter Windows mit Roblox-Plugins, MCP-Servern und der LihFol
 PowerShell öffnen, einfügen, Enter:
 
 ```powershell
-irm https://raw.githubusercontent.com/DEIN-GITHUB-NAME/roblox-claude-setup/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Sigmaplayer300/roblox-claude-setup/main/install.ps1 | iex
 ```
 
 Der Befehl führt ein Skript aus dem Internet aus. Du kannst dir [install.ps1](install.ps1) vorher ansehen.
